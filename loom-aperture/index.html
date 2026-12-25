@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#0d1828" />
+  <title>Loom Aperture</title>
+  <meta name="claude:search" content="Loom Aperture is a playable 2D puzzle game with two levels set in a medieval weaving loft. You turn the iris, blade and focus rings of brass apertures hung on a loom until the gold projection exactly matches a cream target silhouette, then capture it before the light fades and the move budget runs out. Dark teal and navy scene with gold light, canvas graphics and synthesised sound. Also called G1185, an aperture puzzle or browser game." />
+  <meta name="description" content="Loom Aperture: turn iris shutters on a weaving loom to capture exact silhouettes before the light fades." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23d6a03c'/%3E%3Ccircle cx='32' cy='32' r='21' fill='%230d1828'/%3E%3Cpath d='M32 18l12 7v14l-12 7-12-7V25z' fill='%23ffdc8f'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Uncial+Antiqua&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <div id="frame">
+      <canvas id="stage" width="1280" height="720" aria-label="Loom Aperture game board"></canvas>
+
+      <!-- Gameplay HUD -->
+      <div id="hud" hidden>
+        <div class="hud-top">
+          <div class="plate plate--level">
+            <strong id="h-level">Level 1</strong>
+            <span id="h-objective">Objective</span>
+          </div>
+          <div class="plate plate--moves" title="Moves left">
+            <span>Moves</span><b id="h-moves">0</b>
+          </div>
+          <div class="plate plate--light" id="h-lightwrap" title="Light left">
+            <span>Light <i id="h-lightpct">100%</i></span>
+            <div class="lightbar"><div id="h-light"></div></div>
+          </div>
+          <div class="plate plate--sel">
+            <span id="h-node">Aperture A</span>
+            <b id="h-ring">Iris</b>
+            <em id="h-knot" hidden>Knotted</em>
+          </div>
+          <div class="hud-btns">
+            <button type="button" class="btn btn--small" id="btn-pause" aria-label="Pause (Escape)">Pause</button>
+            <button type="button" class="btn btn--small" data-restart aria-label="Restart level (R)">Restart</button>
+            <button type="button" class="btn btn--small" id="btn-sound" aria-pressed="true">Sound on</button>
+          </div>
+        </div>
+        <div class="hud-bottom">
+          <div class="keys">
+            <span><kbd>A</kbd><kbd>D</kbd> or <kbd>E</kbd> aperture</span>
+            <span><kbd>W</kbd><kbd>S</kbd> ring</span>
+            <span><kbd>Space</kbd> turn</span>
+            <span><kbd>Shift</kbd>+<kbd>Space</kbd> turn back</span>
+            <span><kbd>Enter</kbd> capture</span>
+          </div>
+          <div class="hud-actions">
+            <button type="button" class="btn" id="btn-back" aria-label="Turn the selected ring back one step">Turn back</button>
+            <button type="button" class="btn" id="btn-fwd" aria-label="Turn the selected ring forward one step">Turn</button>
+            <button type="button" class="btn btn--gold" id="btn-capture" aria-label="Capture silhouette (Enter)">Capture</button>
+          </div>
+        </div>
+      </div>
+      <div id="coach" class="coach" hidden></div>
+      <div id="banner" class="banner" role="status" aria-live="polite" hidden></div>
+
+      <!-- Main menu -->
+      <section id="menu" class="screen screen--menu">
+        <div class="menu__inner">
+          <h1 class="title">Loom<br />Aperture</h1>
+          <p class="tagline">Turn the shutters. Match the silhouette. Beat the fading light.</p>
+          <div class="stack">
+            <button type="button" class="btn btn--gold btn--big" id="m-play">Play Game</button>
+            <button type="button" class="btn btn--big" id="m-levels">Level Selection</button>
+            <button type="button" class="btn btn--big" id="m-how">How to Play</button>
+            <button type="button" class="btn btn--big" id="m-sound">Sound Settings</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="levels" class="screen" hidden>
+        <div class="card">
+          <h2>Level selection</h2>
+          <div class="levels">
+            <button type="button" class="level" data-level="1">
+              <b>Level 1</b><strong>The First Weave</strong>
+              <span>Two apertures, a guided tutorial and a generous budget of 22 moves.</span>
+              <em class="lv-status"></em>
+            </button>
+            <button type="button" class="level" data-level="2">
+              <b>Level 2</b><strong>Tangled Threads</strong>
+              <span>Five linked apertures, travelling warp knots, 15 moves and faster fading light.</span>
+              <em class="lv-status"></em>
+            </button>
+          </div>
+          <button type="button" class="btn" data-back>Back</button>
+        </div>
+      </section>
+
+      <section id="howto" class="screen" hidden>
+        <div class="card card--wide">
+          <h2>How to play</h2>
+          <div class="how">
+            <div>
+              <h3>The goal</h3>
+              <p>Each aperture on the loom casts a shape onto the tapestry. Turn its rings until <b>your gold projection</b> exactly matches the <b>cream target</b>, then capture it. Capture every silhouette before the light fades.</p>
+              <h3>The three rings</h3>
+              <ul>
+                <li><b class="c-iris">Iris</b> (centre): how wide the blades open, so how big the shape is. One more step past fully open snaps it shut.</li>
+                <li><b class="c-blade">Blades</b> (middle ring): the angle of the shape.</li>
+                <li><b class="c-focus">Focus</b> (outer ring): sharpness. A blurred shape never counts as a match.</li>
+              </ul>
+              <h3>Moves and light</h3>
+              <ul>
+                <li>Every turn of a ring costs <b>1 move</b>.</li>
+                <li>An <b>exact match</b> refunds moves (2 in level 1, 4 in level 2).</li>
+                <li>A wrong capture costs 1 move and refunds nothing.</li>
+                <li>You lose if the light reaches zero, or if you run out of moves without a match.</li>
+              </ul>
+            </div>
+            <div>
+              <h3>Level 2: links and knots</h3>
+              <ul>
+                <li><b>Weft links</b> join two apertures. Turning a ring also turns the same ring on the linked aperture. The thread colour shows which ring it carries.</li>
+                <li><b>Warp knots</b> (orange tangles) travel along the dotted paths. A knotted aperture cannot be turned and ignores its links. Trying anyway costs light. The ring around the knot shows when it moves on.</li>
+              </ul>
+              <h3>Controls</h3>
+              <table class="ctl">
+                <tr><th><kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd></th><td>Previous / next aperture</td></tr>
+                <tr><th><kbd>E</kbd></th><td>Switch to the next aperture</td></tr>
+                <tr><th><kbd>W</kbd> <kbd>S</kbd> or <kbd>↑</kbd> <kbd>↓</kbd></th><td>Choose a ring</td></tr>
+                <tr><th><kbd>Space</kbd></th><td>Turn the chosen ring one step</td></tr>
+                <tr><th><kbd>Shift</kbd>+<kbd>Space</kbd></th><td>Turn it back one step</td></tr>
+                <tr><th><kbd>Enter</kbd></th><td>Capture the silhouette</td></tr>
+                <tr><th><kbd>R</kbd></th><td>Restart the level</td></tr>
+                <tr><th><kbd>Esc</kbd></th><td>Pause</td></tr>
+                <tr><th>Mouse</th><td>Click an aperture or ring to select it. Click the selected ring again to turn it; right-click turns it back.</td></tr>
+              </table>
+            </div>
+          </div>
+          <button type="button" class="btn" data-back>Back</button>
+        </div>
+      </section>
+
+      <section id="sound" class="screen" hidden>
+        <div class="card">
+          <h2>Sound settings</h2>
+          <label class="row"><span>Sound</span><input type="checkbox" id="snd-on" checked /></label>
+          <label class="row"><span>Music volume</span><input type="range" id="snd-music" min="0" max="100" value="60" /></label>
+          <label class="row"><span>Effects volume</span><input type="range" id="snd-sfx" min="0" max="100" value="80" /></label>
+          <button type="button" class="btn" data-back>Back</button>
+        </div>
+      </section>
+
+      <section id="pause" class="screen" hidden>
+        <div class="card">
+          <h2>Paused</h2>
+          <p>The light holds still while you are paused.</p>
+          <div class="stack">
+            <button type="button" class="btn btn--gold" id="p-resume">Resume</button>
+            <button type="button" class="btn" data-restart>Restart Level</button>
+            <button type="button" class="btn" id="p-how">How to Play</button>
+            <button type="button" class="btn" id="p-sound">Sound Settings</button>
+            <button type="button" class="btn" data-menu>Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="complete" class="screen" hidden>
+        <div class="card">
+          <h2>Level completed</h2>
+          <p class="stars" id="c-stars"></p>
+          <dl class="stats" id="c-stats"></dl>
+          <div class="stack">
+            <button type="button" class="btn btn--gold" id="c-next">Next Level</button>
+            <button type="button" class="btn" data-restart>Replay Level</button>
+            <button type="button" class="btn" data-menu>Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="gameover" class="screen screen--bad" hidden>
+        <div class="card">
+          <h2 id="go-title">The light has faded</h2>
+          <p id="go-text"></p>
+          <div class="stack">
+            <button type="button" class="btn btn--gold" data-restart>Try Again</button>
+            <button type="button" class="btn" data-menu>Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="victory" class="screen" hidden>
+        <div class="card">
+          <h2 class="title title--small">The tapestry is complete</h2>
+          <p>Every silhouette is woven in. Both levels are finished.</p>
+          <p class="stars" id="v-stars"></p>
+          <dl class="stats" id="v-stats"></dl>
+          <div class="stack">
+            <button type="button" class="btn btn--gold" id="v-again">Play Again</button>
+            <button type="button" class="btn" data-restart>Replay Level 2</button>
+            <button type="button" class="btn" data-menu>Main Menu</button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div id="rotate" hidden>Turn your device sideways for a larger board.</div>
+  </div>
+  <script src="game.js"></script>
+</body>
+</html>
